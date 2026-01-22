@@ -1,0 +1,298 @@
+1.  CREATE DATABASE aparaty;
+    CREATE USER '284015'@'localhost' IDENTIFIED BY 'fabisiak15';
+    GRANT SELECT, INSERT, UPDATE ON aparaty.* TO '284015'@'localhost';
+
+
+2.
+CREATE TABLE Matryca (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    przekatna DECIMAL(4,2) UNSIGNED,
+    typ VARCHAR(10)
+);
+ALTER TABLE Matryca AUTO_INCREMENT=100;
+
+CREATE TABLE Obiektyw (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    model VARCHAR(30),
+    minPrzeslona FLOAT UNSIGNED,
+    maxPrzeslona FLOAT UNSIGNED,
+    CONSTRAINT max_greater CHECK (minPrzeslona<maxPrzeslona)
+);
+
+CREATE TABLE Producent (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nazwa VARCHAR(50) NOT NULL,
+    kraj VARCHAR(20) DEFAULT 'nieznany',
+    adresKorespondencyjny VARCHAR(100) DEFAULT 'nieznany'
+);
+
+CREATE TABLE Aparat (
+    model varchar(30) NOT NULL PRIMARY KEY,
+    producent INT UNSIGNED REFERENCES Producent(id),
+    matryca INT UNSIGNED REFERENCES Matryca(id),
+    obiektyw INT UNSIGNED REFERENCES Obiektyw(id),
+    waga FLOAT UNSIGNED,
+    typ ENUM ('kompaktowy', 'lustrzanka', 'profesjonalny', 'inny')
+);
+
+
+3.
+INSERT INTO Producent (nazwa, kraj, adresKorespondencyjny) VALUES
+('Canon', 'Japonia', 'Tokyo'),
+('Nikon', 'Japonia', 'Tokyo'),
+('Sony', 'Japonia', 'Tokyo'),
+('Panasonic', 'Japonia', 'Osaka'),
+('Fujifilm', 'Japonia', 'Tokyo'),
+('DJI', 'Chiny', 'Shenzhen'),
+('Hasselblad China', 'Chiny', 'Shenzhen'),
+('Yongnuo', 'Chiny', 'Beijing'),
+('TTArtisan', 'Chiny', 'Guangzhou'),
+('Meike', 'Chiny', 'Shenzhen'),
+('Leica', 'Niemcy', 'Wetzlar'),
+('Olympus', 'Japonia', 'Tokyo'),
+('Pentax', null, null),
+('Sigma', null, null),
+('GoPro', 'USA', 'San Mateo');
+
+INSERT INTO Matryca (przekatna, rozdzielczosc, typ) VALUES
+(1.00, 12.0, 'CMOS'),
+(1.50, 16.0, 'CMOS'),
+(2.00, 20.0, 'CCD'),
+(2.70, 24.0, 'CMOS'),
+(3.60, 30.0, 'BSI'),
+(4.30, 45.0, 'CMOS'),
+(1.33, 10.0, 'CCD'),
+(1.70, 14.0, 'CMOS'),
+(2.50, 18.0, 'BSI'),
+(3.20, 26.0, 'CMOS'),
+(3.80, 42.0, 'CMOS'),
+(4.40, 50.0, 'BSI'),
+(1.20, 12.0, 'CCD'),
+(1.80, 16.0, 'CMOS'),
+(2.30, 20.0, 'BSI');
+
+INSERT INTO Obiektyw (model, minPrzeslona, maxPrzeslona) VALUES
+('Canon EF 50mm', 1.8, 22),
+('Nikon Nikkor 35mm', 1.8, 22),
+('Sony FE 24-70mm', 2.8, 22),
+('Panasonic Lumix 20mm', 1.7, 16),
+('Fujinon XF 23mm', 2.0, 16),
+('Sigma Art 35mm', 1.4, 16),
+('Sigma Art 50mm', 1.4, 22),
+('Canon RF 24-105mm', 4.0, 22),
+('Sony G 85mm', 1.8, 22),
+('Nikon Z 24-70mm', 2.8, 22),
+('Tamron 28-75mm', 2.8, 22),
+('TTArtisan 35mm', 1.4, 16),
+('Meike 50mm', 1.7, 22),
+('DJI DL 24mm', 2.8, 16),
+('Leica Summilux 50mm', 1.4, 16);
+
+INSERT INTO Aparat VALUES
+('Canon R6', 1, 110, 3, 680.0, 'lustrzanka'),
+('Canon M50', 1, 102, 1, 380.0, 'kompaktowy'),
+('Nikon Z6', 2, 111, 10, 705.0, 'lustrzanka'),
+('Nikon D3500', 2, 101, 2, 420.0, 'lustrzanka'),
+('Sony A7 III', 3, 105, 3, 650.0, 'profesjonalny'),
+('Sony A6000', 3, 102, 9, 350.0, 'kompaktowy'),
+('Panasonic GH5', 4, 104, 4, 725.0, 'profesjonalny'),
+('Fujifilm X-T3', 5, 104, 5, 540.0, 'lustrzanka'),
+('DJI Zenmuse X7', 6, 112, 14, 400.0, 'inny'),
+('Hasselblad L1D-20c', 7, 106, 15, 480.0, 'profesjonalny'),
+('Yongnuo YN450', 8, 108, 13, 400.0, 'kompaktowy'),
+('TTArtisan Cam', 9, 107, 12, 300.0, 'inny'),
+('Meike M43', 10, 109, 13, 320.0, 'kompaktowy'),
+('Leica Q2', 11, 112, 15, 718.0, 'profesjonalny'),
+('GoPro Hero 12', 15, 113, 4, 150.0, 'inny');
+
+-- Zapytania naruszjące ograniczenia
+INSERT INTO Aparat (model, matryca) VALUES ('test', 1);
+INSERT INTO Matryca (przekatna) VALUES (-1.0);
+INSERT INTO Obiektyw (minPrzeslona, maxPrzeslona) VALUES (100.0, 1.0);
+INSERT INTO Producent (nazwa) VALUES (null);
+
+
+4.
+DELIMITER $$
+CREATE OR REPLACE PROCEDURE zad4(i INT, prefix VARCHAR(20))
+BEGIN
+    DECLARE v_producent INT;
+    DECLARE v_matryca INT;
+    DECLARE v_obiektyw INT;
+    DECLARE v_waga FLOAT;
+    DECLARE v_typ VARCHAR(20);
+
+    WHILE i > 0 DO
+        SELECT id INTO v_producent 
+        FROM Producent ORDER BY RAND() LIMIT 1;
+
+        SELECT id INTO v_matryca 
+        FROM Matryca ORDER BY RAND() LIMIT 1;
+
+        SELECT id INTO v_obiektyw 
+        FROM Obiektyw ORDER BY RAND() LIMIT 1;
+
+        SET v_waga = ROUND(0.2 + (RAND() * 2.3), 2);
+
+        SET v_typ = ELT(
+            FLOOR(1 + RAND()*4), 
+            'kompaktowy', 'lustrzanka', 'profesjonalny', 'inny'
+            );
+
+        INSERT INTO Aparat VALUES (
+            CONCAT(prefix, i),
+            v_producent,
+            v_matryca,
+            v_obiektyw,
+            v_waga,
+            v_typ
+            );
+
+        SET i = i - 1;
+    END WHILE;
+END;$$
+DELIMITER ;
+
+
+5.
+DELIMITER $$
+CREATE OR REPLACE FUNCTION zad5(prodID INT)
+RETURNS VARCHAR(30)
+BEGIN
+    DECLARE wynik VARCHAR(30);
+
+    SELECT A.model
+    INTO wynik
+    FROM Aparat A
+    JOIN Matryca M ON A.matryca = M.id
+    WHERE A.producent = prodID
+    ORDER BY M.przekatna ASC
+    LIMIT 1;
+
+    RETURN wynik;
+END;$$
+DELIMITER ;
+
+
+6.
+DELIMITER $$
+CREATE OR REPLACE TRIGGER zad6
+BEFORE INSERT ON Aparat
+FOR EACH ROW
+BEGIN
+    DECLARE prod_id INT;
+
+    SELECT ID INTO prod_id
+    FROM Producent
+    WHERE id = NEW.producent
+    LIMIT 1;
+
+    IF prod_id IS NULL THEN
+        INSERT INTO Producent (nazwa) VALUES ('wygenerowany');
+        SET prod_id = LAST_INSERT_ID();
+    END IF;
+
+    SET NEW.producent = prod_id;
+
+END;$$
+DELIMITER ;
+
+
+7.
+DELIMITER $$
+CREATE OR REPLACE FUNCTION zad7(mat_id INT UNSIGNED)
+RETURNS INT
+BEGIN
+    DECLARE wynik INT;
+
+    SELECT COUNT(*)
+    INTO wynik
+    FROM Aparat
+    WHERE matryca = mat_id
+    LIMIT 1;
+
+    RETURN wynik;
+END;$$
+DELIMITER ;
+
+
+8.
+DELIMITER $$
+CREATE OR REPLACE TRIGGER zad8
+AFTER DELETE ON Aparat
+FOR EACH ROW
+BEGIN
+    IF (SELECT 1 FROM Aparat WHERE matryca = OLD.matryca) IS NULL THEN
+        DELETE FROM Matryca WHERE id = OLD.matryca;
+    END IF;
+END;$$
+DELIMITER ;
+
+
+9.
+CREATE VIEW zad9 AS
+SELECT 
+    a.model AS model_aparatu,
+    a.waga AS waga,
+    p.nazwa AS producent,
+    m.przekatna AS przekatna_matrycy,
+    m.rozdzielczosc AS rozdzielczosc_matrycy,
+    o.minPrzeslona AS minimalna_przeslona,
+    o.maxPrzeslona AS maksymalna_przeslona
+FROM Aparat a
+JOIN Producent p ON a.producent = p.ID
+JOIN Matryca m ON a.matryca = m.ID
+JOIN Obiektyw o ON a.obiektyw = o.ID
+WHERE a.typ = 'lustrzanka'
+AND p.kraj <> 'Chiny';
+
+
+10.
+CREATE VIEW zad10 AS
+SELECT a.model, p.nazwa, p.kraj
+FROM Aparat a
+JOIN Producent p ON a.producent = p.id;
+
+
+11.
+ALTER TABLE Producent
+ADD COLUMN liczbaModeli INT UNSIGNED NOT NULL DEFAULT 0;
+
+DELIMITER $$
+CREATE OR REPLACE PROCEDURE zad11()
+BEGIN
+    FOR rekord IN (SELECT id, count(model) AS c FROM Producent
+    LEFT JOIN Aparat ON Producent.id = Aparat.producent GROUP BY id)
+    DO
+        UPDATE Producent SET liczbaModeli = rekord.c WHERE id = rekord.id;
+    END FOR;
+END;$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER zad11_ins
+AFTER INSERT ON Aparat
+FOR EACH ROW
+BEGIN
+    UPDATE Producent SET liczbaModeli = liczbaModeli + 1 WHERE id = NEW.producent;
+END;$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER zad11_del
+AFTER DELETE ON Aparat
+FOR EACH ROW
+BEGIN
+    UPDATE Producent SET liczbaModeli = liczbaModeli - 1 WHERE id = OLD.producent;
+END;$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE OR REPLACE TRIGGER zad11_upd
+AFTER UPDATE ON Aparat
+FOR EACH ROW
+BEGIN
+    UPDATE Producent SET liczbaModeli = liczbaModeli + 1 WHERE id = NEW.producent;
+    UPDATE Producent SET liczbaModeli = liczbaModeli - 1 WHERE id = OLD.producent;
+END;$$
+DELIMITER ;
